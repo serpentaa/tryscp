@@ -1,0 +1,63 @@
+HEADER
+{
+	Description = "Additive blit for Hand Mirror Photon Splat";
+}
+
+FEATURES
+{
+	#include "common/features.hlsl"
+}
+
+MODES
+{
+	Default();
+	Forward();
+}
+
+COMMON
+{
+	#include "common/shared.hlsl"
+}
+
+struct VertexInput
+{
+	#include "common/vertexinput.hlsl"
+};
+
+struct PixelInput
+{
+	#include "common/pixelinput.hlsl"
+};
+
+VS
+{
+	#include "common/vertex.hlsl"
+
+	PixelInput MainVs( VertexInput v )
+	{
+		PixelInput i = ProcessVertex( v );
+		return FinalizeVertex( i );
+	}
+}
+
+PS
+{
+	#include "common/pixel.hlsl"
+
+	RenderState( BlendEnable, true );
+	RenderState( SrcBlend, ONE );
+	RenderState( DstBlend, ONE );
+	RenderState( BlendOp, ADD );
+	RenderState( DepthEnable, false );
+	RenderState( DepthWriteEnable, false );
+
+	SamplerState g_sSplatSampler < Filter( BILINEAR ); AddressU( CLAMP ); AddressV( CLAMP ); >;
+	Texture2D g_tPhotonSplat < Attribute( "PhotonSplat" ); SrgbRead( false ); >;
+
+	float4 MainPs( PixelInput i ) : SV_Target0
+	{
+		float2 uv = i.vPositionSs.xy * g_vInvViewportSize;
+		float4 splat = g_tPhotonSplat.Sample( g_sSplatSampler, uv );
+		return float4( splat.rgb, 1.0 );
+	}
+}
